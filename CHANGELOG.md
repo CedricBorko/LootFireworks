@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed a "blocked from an action" warning when searching in the game options
+
 ## 1.1.0
 
 - New settings menu in the addon options: on/off, intensity, minimum quality, separate switches for loot, level-ups and achievements, and a test button

@@ -198,8 +198,10 @@ local function createMenu()
     Settings.CreateCheckbox(category, register("achievements", "Achievements"),
         "Fireworks when you earn an achievement.")
 
+    -- Last argument: no search tags. Tags added by an addon taint the search in the
+    -- options, and the game then blocks Blizzard code and blames this addon.
     layout:AddInitializer(CreateSettingsButtonInitializer("Test", "Play demo",
-        function() play(SHOWS[4]) end, "Play a demo with the current intensity.", true))
+        function() play(SHOWS[4]) end, "Play a demo with the current intensity.", false))
 
     Settings.RegisterAddOnCategory(category)
 end
