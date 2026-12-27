@@ -5,6 +5,7 @@
 - New Year's show: one minute of fireworks at midnight on New Year's Eve (your local time). If you are in combat, it starts right after
 - The show has its own switch in the settings
 - New command `/fireworks show` plays it at any time
+- Rockets now fly at random angles instead of straight up
 
 ## 1.1.1
 

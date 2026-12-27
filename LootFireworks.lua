@@ -5,6 +5,7 @@ local GLOW = "Interface\\AddOns\\" .. ADDON .. "\\glow.tga"
 local MAX_PARTICLES = 800
 local GRAVITY = -160 -- pixels per second^2
 local DRAG = 1.6     -- higher = sparks slow down faster
+local MAX_TILT = 25  -- rockets fly up to this many degrees to the left or right
 
 -- Key = item quality (2 uncommon, 3 rare, 4 epic, 5 legendary)
 local SHOWS = {
@@ -87,8 +88,11 @@ local function launch(show)
     local w, h = stage:GetWidth(), stage:GetHeight()
     local flight = 0.7 + math.random() * 0.3
     local targetY = h * (0.6 + math.random() * 0.25)
-    local p = spawn(w * (0.2 + math.random() * 0.6), 0,
-        (math.random() - 0.5) * 80, targetY / flight, flight, 22, { 1, 0.9, 0.6 })
+    -- Pick where it explodes, then go back to the start, so tilted rockets stay on screen
+    local targetX = w * (0.2 + math.random() * 0.6)
+    local tilt = math.rad((math.random() * 2 - 1) * MAX_TILT)
+    local drift = targetY * math.tan(tilt)
+    local p = spawn(targetX - drift, 0, drift / flight, targetY / flight, flight, 22, { 1, 0.9, 0.6 })
     if p then p.show = show end
 end
 
@@ -122,30 +126,9 @@ local function play(show)
     if not isBusy() then enqueue(show) end
 end
 
-local banner = stage:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-banner:SetPoint("CENTER", stage, "CENTER", 0, 150)
-banner:SetTextScale(2.5)
-banner:SetText("Happy New Year!")
-banner:SetAlpha(0)
-
-local bannerFade = banner:CreateAnimationGroup()
-local fadeIn = bannerFade:CreateAnimation("Alpha")
-fadeIn:SetFromAlpha(0)
-fadeIn:SetToAlpha(1)
-fadeIn:SetDuration(1)
-fadeIn:SetOrder(1)
-local fadeOut = bannerFade:CreateAnimation("Alpha")
-fadeOut:SetFromAlpha(1)
-fadeOut:SetToAlpha(0)
-fadeOut:SetStartDelay(7)
-fadeOut:SetDuration(2)
-fadeOut:SetOrder(2)
-
 local function playGrandShow()
     if isBusy() then return end
     for _, part in ipairs(GRAND_SHOW) do enqueue(part) end
-    bannerFade:Stop()
-    bannerFade:Play()
 end
 
 stage:SetScript("OnUpdate", function(self, dt)
