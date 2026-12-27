@@ -8,7 +8,7 @@ local DRAG = 1.6     -- higher = sparks slow down faster
 
 -- Key = item quality (2 uncommon, 3 rare, 4 epic, 5 legendary)
 local SHOWS = {
-    [2] = { rockets = 1, sparks = 24, speed = 170, color = { 0.2, 1.0, 0.2 } },
+    [2] = { rockets = 2, sparks = 24, speed = 170, color = { 0.2, 1.0, 0.2 } },
     [3] = { rockets = 3, sparks = 36, speed = 230, color = { 0.1, 0.5, 1.0 } },
     [4] = { rockets = 6, sparks = 48, speed = 300, color = { 0.7, 0.25, 1.0 } },
     [5] = { rockets = 10, sparks = 60, speed = 360, color = { 1.0, 0.5, 0.0 } },

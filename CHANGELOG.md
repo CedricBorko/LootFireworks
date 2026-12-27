@@ -3,6 +3,7 @@
 ## 1.1.1
 
 - Fixed a "blocked from an action" warning when searching in the game options
+- Uncommon items now launch two rockets instead of one
 
 ## 1.1.0
 
