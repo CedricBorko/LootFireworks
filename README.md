@@ -9,14 +9,17 @@ Fireworks on your screen whenever you loot something good. The rarer the item, t
 - Fireworks in the item's quality color, from uncommon to legendary
 - Golden fireworks for level-ups, and for achievements where the client supports them
 - Reacts only to your own loot, not your group's
+- Settings menu under Options > AddOns: intensity, minimum quality, and separate switches for loot, level-ups and achievements
 
 ## Commands
 
 | Command | Effect |
 | --- | --- |
-| `/fireworks` | Play a demo |
+| `/fireworks` | Open the settings (not in combat) |
+| `/fireworks test` | Play a demo |
 | `/fireworks 2` to `/fireworks 5` | Preview uncommon, rare, epic or legendary |
 | `/fireworks min 3` | Only celebrate rare items and better (2-5) |
+| `/fireworks intensity 150` | Set the number of sparks in percent (25-200, default 100) |
 | `/fireworks on` / `/fireworks off` | Turn it on or off |
 
 ## Development

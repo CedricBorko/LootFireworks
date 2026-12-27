@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- New settings menu in the addon options: on/off, intensity, minimum quality, separate switches for loot, level-ups and achievements, and a test button
+- `/fireworks` now opens the settings; the demo moved to `/fireworks test`
+- New command `/fireworks intensity <25-200>`
+- More sparks can be on screen at once (800 instead of 500)
+- Your own name and ID are now checked for secret values before they are compared
+
 ## 1.0.0
 
 - Initial release

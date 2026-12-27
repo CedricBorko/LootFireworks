@@ -2,7 +2,7 @@ local ADDON = ...
 
 -- ===== Tweak me =====
 local GLOW = "Interface\\AddOns\\" .. ADDON .. "\\glow.tga"
-local MAX_PARTICLES = 500
+local MAX_PARTICLES = 800
 local GRAVITY = -160 -- pixels per second^2
 local DRAG = 1.6     -- higher = sparks slow down faster
 
@@ -18,7 +18,16 @@ local GOLD = { rockets = 6, sparks = 48, speed = 300, color = { 1.0, 0.8, 0.2 } 
 
 local QUALITY_NAMES = { [2] = "uncommon", [3] = "rare", [4] = "epic", [5] = "legendary" }
 
-local DEFAULTS = { enabled = true, minQuality = 2 }
+local MIN_INTENSITY, MAX_INTENSITY = 25, 200 -- percent
+
+local DEFAULTS = {
+    enabled = true,
+    intensity = 100,
+    minQuality = 2,
+    loot = true,
+    levelUp = true,
+    achievements = true,
+}
 local db = DEFAULTS
 
 local stage = CreateFrame("Frame", nil, UIParent)
@@ -70,10 +79,20 @@ local function launch(show)
     if p then p.show = show end
 end
 
+local function round(value)
+    return math.floor(value + 0.5)
+end
+
+-- Intensity scales the number of rockets. The sparks per rocket only make up
+-- for rounding, so 200% means twice as many sparks in total, not four times.
 local function play(show)
-    if #queue > 30 then return end
-    for i = 1, show.rockets do
-        queue[#queue + 1] = { delay = (i - 1) * 0.22, show = show }
+    local scale = db.intensity / 100
+    if #queue > 30 * math.max(1, scale) then return end
+    local rockets = math.max(1, round(show.rockets * scale))
+    local sparks = round(show.rockets * show.sparks * scale / rockets)
+    local scaled = { sparks = sparks, speed = show.speed, color = show.color }
+    for i = 1, rockets do
+        queue[#queue + 1] = { delay = (i - 1) * 0.22, show = scaled }
     end
     stage:Show()
 end
@@ -121,12 +140,76 @@ local function isSecret(value)
 end
 
 local function isMine(name, guid)
-    if not isSecret(guid) and guid and guid ~= "" then
-        return guid == UnitGUID("player")
+    local myGuid, myName = UnitGUID("player"), UnitName("player")
+    if not isSecret(guid) and not isSecret(myGuid) and guid and guid ~= "" then
+        return guid == myGuid
     end
-    if isSecret(name) or not name then return false end
-    return name:match("^[^-]+") == UnitName("player")
+    if isSecret(name) or isSecret(myName) or not name then return false end
+    return name:match("^[^-]+") == myName
 end
+
+local function say(message)
+    print("|cffffcc33Loot Fireworks:|r " .. message)
+end
+
+-- ===== Settings menu =====
+local category
+local settings = {} -- key in db -> setting object of the menu
+
+local function percent(value)
+    return round(value) .. "%"
+end
+
+local function qualityOptions()
+    local container = Settings.CreateControlTextContainer()
+    container:Add(2, "Uncommon")
+    container:Add(3, "Rare")
+    container:Add(4, "Epic")
+    container:Add(5, "Legendary")
+    return container:GetData()
+end
+
+local function createMenu()
+    local layout
+    category, layout = Settings.RegisterVerticalLayoutCategory("Loot Fireworks")
+
+    local function register(key, name)
+        local default = DEFAULTS[key]
+        settings[key] = Settings.RegisterAddOnSetting(category, "LootFireworks_" .. key, key, db,
+            type(default), name, default)
+        return settings[key]
+    end
+
+    Settings.CreateCheckbox(category, register("enabled", "Enable fireworks"),
+        "Turn all automatic fireworks on or off.")
+
+    local slider = Settings.CreateSliderOptions(MIN_INTENSITY, MAX_INTENSITY, 5)
+    slider:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, percent)
+    Settings.CreateSlider(category, register("intensity", "Intensity"), slider,
+        "How many sparks each show has in total.")
+
+    Settings.CreateDropdown(category, register("minQuality", "Minimum quality"), qualityOptions,
+        "Only celebrate looted items of this quality or better.")
+
+    Settings.CreateCheckbox(category, register("loot", "Loot"),
+        "Fireworks when you loot a good item.")
+    Settings.CreateCheckbox(category, register("levelUp", "Level-ups"),
+        "Fireworks when you gain a level.")
+    Settings.CreateCheckbox(category, register("achievements", "Achievements"),
+        "Fireworks when you earn an achievement.")
+
+    layout:AddInitializer(CreateSettingsButtonInitializer("Test", "Play demo",
+        function() play(SHOWS[4]) end, "Play a demo with the current intensity.", true))
+end
+
+local function openMenu()
+    if InCombatLockdown() then
+        say("the settings can't be opened in combat")
+    else
+        Settings.OpenToCategory(category:GetID())
+    end
+end
+-- =========================
 
 local handlers = {}
 
@@ -137,10 +220,11 @@ function handlers.ADDON_LOADED(name)
     for key, value in pairs(DEFAULTS) do
         if db[key] == nil then db[key] = value end
     end
+    createMenu()
 end
 
 function handlers.CHAT_MSG_LOOT(text, ...)
-    if not db.enabled or isSecret(text) then return end
+    if not (db.enabled and db.loot) or isSecret(text) then return end
     local name, guid = select(4, ...), select(11, ...)
     if not isMine(name, guid) then return end
     local link = text:match("|Hitem:[^|]+|h.-|h")
@@ -156,9 +240,12 @@ function handlers.CHAT_MSG_LOOT(text, ...)
 end
 
 function handlers.PLAYER_LEVEL_UP()
-    if db.enabled then play(GOLD) end
+    if db.enabled and db.levelUp then play(GOLD) end
 end
-handlers.ACHIEVEMENT_EARNED = handlers.PLAYER_LEVEL_UP
+
+function handlers.ACHIEVEMENT_EARNED()
+    if db.enabled and db.achievements then play(GOLD) end
+end
 
 local events = CreateFrame("Frame")
 for event in pairs(handlers) do
@@ -166,26 +253,28 @@ for event in pairs(handlers) do
 end
 events:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
 
-local function say(message)
-    print("|cffffcc33Loot Fireworks:|r " .. message)
-end
-
 SLASH_LOOTFIREWORKS1 = "/fireworks"
 SLASH_LOOTFIREWORKS2 = "/lootfireworks"
 SlashCmdList.LOOTFIREWORKS = function(msg)
     local cmd, arg = msg:lower():match("^%s*(%S*)%s*(%S*)")
     local number = tonumber(arg)
     if cmd == "" then
+        openMenu()
+    elseif cmd == "test" then
         play(SHOWS[4])
     elseif SHOWS[tonumber(cmd)] then
         play(SHOWS[tonumber(cmd)])
     elseif cmd == "min" and SHOWS[number] then
-        db.minQuality = number
+        settings.minQuality:SetValue(number)
         say("minimum quality is now " .. QUALITY_NAMES[number])
+    elseif cmd == "intensity" and number and number >= MIN_INTENSITY and number <= MAX_INTENSITY then
+        settings.intensity:SetValue(round(number))
+        say("intensity is now " .. percent(number))
     elseif cmd == "on" or cmd == "off" then
-        db.enabled = cmd == "on"
+        settings.enabled:SetValue(cmd == "on")
         say(cmd)
     else
-        say("/fireworks (demo), /fireworks 2-5 (test a quality), /fireworks min 2-5, /fireworks on/off")
+        say("/fireworks (settings), /fireworks test (demo), /fireworks 2-5 (test a quality), "
+            .. "/fireworks min 2-5, /fireworks intensity 25-200, /fireworks on/off")
     end
 end

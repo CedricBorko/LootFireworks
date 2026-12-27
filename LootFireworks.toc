@@ -2,7 +2,7 @@
 ## Title: Loot Fireworks
 ## Notes: Fireworks for your loot, level-ups and achievements. Type /fireworks
 ## Author: Phasius
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: LootFireworksDB
 
 LootFireworks.lua
