@@ -44,7 +44,8 @@ local DEFAULTS = {
 }
 local db = DEFAULTS
 
-local stage = CreateFrame("Frame", nil, UIParent)
+-- No parent, so the fireworks stay visible when the UI is hidden (Alt+Z)
+local stage = CreateFrame("Frame")
 stage:SetAllPoints(UIParent)
 stage:SetFrameStrata("HIGH")
 stage:EnableMouse(false)
@@ -115,6 +116,7 @@ local function enqueue(show)
             show = { sparks = sparks, speed = show.speed, color = color },
         }
     end
+    stage:SetScale(UIParent:GetEffectiveScale()) -- without a parent it doesn't follow the UI scale
     stage:Show()
 end
 

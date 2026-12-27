@@ -6,6 +6,7 @@
 - The show has its own switch in the settings
 - New command `/fireworks show` plays it at any time
 - Rockets now fly at random angles instead of straight up
+- Fireworks stay visible when you hide the UI with Alt+Z
 
 ## 1.1.1
 
