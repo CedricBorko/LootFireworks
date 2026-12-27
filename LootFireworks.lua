@@ -14,6 +14,18 @@ local SHOWS = {
     [5] = { rockets = 10, sparks = 60, speed = 360, color = { 1.0, 0.5, 0.0 } },
 }
 local GOLD = { rockets = 6, sparks = 48, speed = 300, color = { 1.0, 0.8, 0.2 } }
+
+-- New Year's show: each part launches its rockets spread over "lasts" seconds
+local PARTY_COLORS = {
+    { 1.0, 0.2, 0.2 }, { 0.2, 1.0, 0.2 }, { 0.1, 0.5, 1.0 }, { 0.7, 0.25, 1.0 },
+    { 1.0, 0.5, 0.0 }, { 1.0, 0.8, 0.2 }, { 1.0, 0.3, 0.7 }, { 0.2, 0.9, 0.9 },
+}
+local GRAND_SHOW = {
+    { at = 0, lasts = 14, rockets = 10, sparks = 48, speed = 300, colors = PARTY_COLORS },
+    { at = 14, lasts = 18, rockets = 36, sparks = 48, speed = 320, colors = PARTY_COLORS },
+    { at = 32, lasts = 16, rockets = 56, sparks = 50, speed = 340, colors = PARTY_COLORS },
+    { at = 50, lasts = 10, rockets = 45, sparks = 60, speed = 400, color = { 1.0, 0.8, 0.2 } },
+}
 -- ====================
 
 local QUALITY_NAMES = { [2] = "uncommon", [3] = "rare", [4] = "epic", [5] = "legendary" }
@@ -27,6 +39,7 @@ local DEFAULTS = {
     loot = true,
     levelUp = true,
     achievements = true,
+    newYear = true,
 }
 local db = DEFAULTS
 
@@ -85,16 +98,54 @@ end
 
 -- Intensity scales the number of rockets. The sparks per rocket only make up
 -- for rounding, so 200% means twice as many sparks in total, not four times.
-local function play(show)
+local function enqueue(show)
     local scale = db.intensity / 100
-    if #queue > 30 * math.max(1, scale) then return end
     local rockets = math.max(1, round(show.rockets * scale))
     local sparks = round(show.rockets * show.sparks * scale / rockets)
-    local scaled = { sparks = sparks, speed = show.speed, color = show.color }
+    local start = show.at or 0
+    local gap = show.lasts and show.lasts / rockets or 0.22
     for i = 1, rockets do
-        queue[#queue + 1] = { delay = (i - 1) * 0.22, show = scaled }
+        local color = show.color or show.colors[math.random(#show.colors)]
+        queue[#queue + 1] = {
+            delay = start + (i - 1) * gap,
+            show = { sparks = sparks, speed = show.speed, color = color },
+        }
     end
     stage:Show()
+end
+
+local function isBusy()
+    return #queue > 30 * math.max(1, db.intensity / 100)
+end
+
+local function play(show)
+    if not isBusy() then enqueue(show) end
+end
+
+local banner = stage:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+banner:SetPoint("CENTER", stage, "CENTER", 0, 150)
+banner:SetTextScale(2.5)
+banner:SetText("Happy New Year!")
+banner:SetAlpha(0)
+
+local bannerFade = banner:CreateAnimationGroup()
+local fadeIn = bannerFade:CreateAnimation("Alpha")
+fadeIn:SetFromAlpha(0)
+fadeIn:SetToAlpha(1)
+fadeIn:SetDuration(1)
+fadeIn:SetOrder(1)
+local fadeOut = bannerFade:CreateAnimation("Alpha")
+fadeOut:SetFromAlpha(1)
+fadeOut:SetToAlpha(0)
+fadeOut:SetStartDelay(7)
+fadeOut:SetDuration(2)
+fadeOut:SetOrder(2)
+
+local function playGrandShow()
+    if isBusy() then return end
+    for _, part in ipairs(GRAND_SHOW) do enqueue(part) end
+    bannerFade:Stop()
+    bannerFade:Play()
 end
 
 stage:SetScript("OnUpdate", function(self, dt)
@@ -197,6 +248,8 @@ local function createMenu()
         "Fireworks when you gain a level.")
     Settings.CreateCheckbox(category, register("achievements", "Achievements"),
         "Fireworks when you earn an achievement.")
+    Settings.CreateCheckbox(category, register("newYear", "New Year's show"),
+        "A one-minute show at midnight on New Year's Eve (your local time).")
 
     -- Last argument: no search tags. Tags added by an addon taint the search in the
     -- options, and the game then blocks Blizzard code and blames this addon.
@@ -251,6 +304,22 @@ function handlers.ACHIEVEMENT_EARNED()
     if db.enabled and db.achievements then play(GOLD) end
 end
 
+local showAfterCombat = false
+
+local function celebrateNewYear()
+    showAfterCombat = InCombatLockdown()
+    if db.enabled and db.newYear and not showAfterCombat then playGrandShow() end
+end
+
+function handlers.PLAYER_LOGIN()
+    local wait = time({ year = date("*t").year + 1, month = 1, day = 1, hour = 0 }) - time()
+    if wait < 2 * 24 * 60 * 60 then C_Timer.After(wait, celebrateNewYear) end
+end
+
+function handlers.PLAYER_REGEN_ENABLED()
+    if showAfterCombat then celebrateNewYear() end
+end
+
 local events = CreateFrame("Frame")
 for event in pairs(handlers) do
     pcall(events.RegisterEvent, events, event) -- in case the client lacks an event
@@ -266,6 +335,8 @@ SlashCmdList.LOOTFIREWORKS = function(msg)
         openMenu()
     elseif cmd == "test" then
         play(SHOWS[4])
+    elseif cmd == "show" then
+        playGrandShow()
     elseif SHOWS[tonumber(cmd)] then
         play(SHOWS[tonumber(cmd)])
     elseif cmd == "min" and SHOWS[number] then
@@ -278,7 +349,7 @@ SlashCmdList.LOOTFIREWORKS = function(msg)
         settings.enabled:SetValue(cmd == "on")
         say(cmd)
     else
-        say("/fireworks (settings), /fireworks test (demo), /fireworks 2-5 (test a quality), "
-            .. "/fireworks min 2-5, /fireworks intensity 25-200, /fireworks on/off")
+        say("/fireworks (settings), /fireworks test (demo), /fireworks show (New Year's show), "
+            .. "/fireworks 2-5 (test a quality), /fireworks min 2-5, /fireworks intensity 25-200, /fireworks on/off")
     end
 end

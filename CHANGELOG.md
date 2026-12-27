@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- New Year's show: one minute of fireworks at midnight on New Year's Eve (your local time). If you are in combat, it starts right after
+- The show has its own switch in the settings
+- New command `/fireworks show` plays it at any time
+
 ## 1.1.1
 
 - Fixed a "blocked from an action" warning when searching in the game options
