@@ -200,6 +200,8 @@ local function createMenu()
 
     layout:AddInitializer(CreateSettingsButtonInitializer("Test", "Play demo",
         function() play(SHOWS[4]) end, "Play a demo with the current intensity.", true))
+
+    Settings.RegisterAddOnCategory(category)
 end
 
 local function openMenu()
